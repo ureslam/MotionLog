@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+data/
+models/
+/face[0-9]*.jpg
+*.pt
+*.mp4
+*.avi
+*.webm

@@ -1,0 +1,1750 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+  <title>MotionLog · Мониторинг</title>
+<style>
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #ecf3f7;
+  background: #101519;
+  --surface: #171e24;
+  --inset: #11171d;
+  --line: #2b363f;
+  --muted: #9eafb9;
+  --accent: #83f1cf;
+  --accent-ink: #10251e;
+  --amber: #f3c87c;
+  --red: #ff9ca7;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: 1.5rem; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 38% 0%, #1a2a2a 0, transparent 52rem), #101519;
+  font-size: 15px;
+  line-height: 1.5;
+}
+button, input, select { font: inherit; color: inherit; }
+button, select, summary { cursor: pointer; }
+button:disabled { cursor: default; opacity: .52; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+h1, h2, p, dl, dd { margin: 0; }
+h2 { font-size: 18px; letter-spacing: -.01em; line-height: 1.25; }
+.muted { color: var(--muted); }
+.warning { color: #bac8cf; line-height: 1.5; }
+.app-header { background: #10181be8; border-bottom: 1px solid #2e3b41; }
+.header-inner, .dashboard { width: min(1432px, calc(100% - 80px)); margin-inline: auto; }
+.header-inner { min-height: 72px; padding-block: 10px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 700; letter-spacing: .015em; white-space: nowrap; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  color: var(--accent);
+  background: #1f3933;
+  border: 1px solid #3d6256;
+  border-radius: 9px;
+}
+.brand-mark::before { content: ""; width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%; box-shadow: inset 0 0 0 3px #1f3933; background: currentColor; }
+.main-nav { display: flex; gap: 25px; margin-right: auto; margin-left: 32px; color: var(--muted); font-size: 14px; }
+.main-nav a { padding: 8px 0; }
+.main-nav a:hover { color: var(--accent); }
+.header-tools { position: relative; display: flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.language-menu { position: relative; }
+.language-trigger { display: flex; min-height: 36px; align-items: center; justify-content: center; gap: 8px; padding: 5px 10px; color: #e4f1f3; background: var(--inset); border: 1px solid #365058; border-radius: 8px; list-style: none; font: 700 12px var(--mono); }
+.language-trigger::-webkit-details-marker { display: none; }
+.language-trigger::after { content: ''; display: block; width: 6px; height: 6px; border-bottom: 1px solid var(--accent); border-right: 1px solid var(--accent); transform: translateY(-2px) rotate(45deg); transition: transform .2s ease; }
+.language-menu[open] .language-trigger { border-color: var(--accent); }
+.language-menu[open] .language-trigger::after { transform: translateY(2px) rotate(225deg); }
+.language-options { position: absolute; z-index: 15; top: calc(100% + 8px); right: 0; min-width: 155px; display: grid; gap: 3px; padding: 4px; background: #152329; border: 1px solid #3d555c; border-radius: 10px; box-shadow: 0 10px 30px #05090c80; }
+.language-menu[open] .language-options { animation: language-enter .2s cubic-bezier(.2,.8,.2,1) both; transform-origin: top right; }
+.language-options button { display: flex; align-items: center; gap: 10px; padding: 8px; text-align: left; font-size: 13px; color: #dbecef; background: transparent; border: 0; border-radius: 6px; }
+.language-options button:hover, .language-options button[aria-pressed="true"] { background: #22393a; }
+.language-options strong { color: var(--accent); font: 700 11px var(--mono); }
+.language-result { position: absolute; z-index: 14; right: 0; top: calc(100% + 8px); width: max-content; max-width: min(270px, 90vw); padding: 7px 10px; border: 1px solid #3d555c; border-radius: 8px; background: var(--surface); font-size: 12px; }
+.language-result:empty { display: none; }
+@keyframes language-enter { from { opacity: 0; transform: translateY(-5px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .language-menu[open] .language-options { animation: none; }
+  .language-trigger::after { transition: none; }
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  background: #233039;
+  color: #c2cdd4;
+  border: 1px solid #34454c;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status::before { content: ""; width: 7px; height: 7px; background: currentColor; border-radius: 50%; flex: none; }
+.status[data-state="running"] { color: var(--accent); border-color: #315d50; background: #1c352e; }
+.status[data-state="waiting"] { color: var(--amber); border-color: #55432d; background: #30281d; }
+.status[data-state="error"] { color: var(--red); border-color: #68414b; background: #38272d; }
+.dashboard { padding-block: 34px 52px; }
+.page-heading { margin-bottom: 23px; }
+.page-heading h1 { font-size: clamp(29px, 3.1vw, 44px); letter-spacing: -.052em; line-height: 1.07; font-weight: 680; }
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(295px, 350px); gap: 18px; align-items: start; }
+.panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px #070a0d33; }
+.panel-heading { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; }
+.panel-heading .panel-note { color: var(--muted); font-size: 12px; max-width: 52%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-card { padding-bottom: 14px; }
+.feed {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-inline: 13px;
+  overflow: hidden;
+  border: 1px solid #303e46;
+  border-radius: 9px;
+  background: #0a0e11;
+}
+.feed-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.feed-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px 16px;
+  text-align: center;
+  background-color: #10181c;
+  background-image: radial-gradient(ellipse at center, #27423980, transparent 68%),
+    linear-gradient(#344b452d 1px, transparent 1px), linear-gradient(90deg, #344b452d 1px, transparent 1px);
+  background-size: auto, 26px 26px, 26px 26px;
+}
+.feed-placeholder strong { font-size: 16px; font-weight: 600; }
+.feed-placeholder p { max-width: 42ch; color: #adc0c4; font-size: 13px; }
+.target-mark { position: relative; width: 53px; height: 53px; display: grid; place-items: center; color: var(--accent); }
+.target-mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid currentColor;
+  mask: linear-gradient(#000 0 0) top left / 14px 14px no-repeat,
+    linear-gradient(#000 0 0) top right / 14px 14px no-repeat,
+    linear-gradient(#000 0 0) bottom left / 14px 14px no-repeat,
+    linear-gradient(#000 0 0) bottom right / 14px 14px no-repeat;
+}
+.target-mark::after { content: ""; width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%; }
+.zone-overlay { position: absolute; z-index: 1; inset: 0; cursor: crosshair; touch-action: none; }
+.zone-overlay:focus-visible { outline-offset: -3px; }
+.zone-draft { position: absolute; border: 2px dashed var(--accent); background: #83f1cf25; pointer-events: none; }
+.telemetry {
+  display: grid;
+  grid-template-columns: 1.1fr .85fr 1fr 1fr 1fr;
+  margin: 14px 13px 0;
+  overflow: hidden;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.telemetry-unit { display: grid; gap: 2px; min-width: 0; padding: 9px 14px; }
+.telemetry-unit + .telemetry-unit { border-left: 1px solid var(--line); }
+.telemetry dt { font-size: 12px; color: var(--muted); }
+.telemetry dd { font: 600 16px/1.45 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.telemetry small { font: 12px "Segoe UI", system-ui, sans-serif; color: var(--muted); margin-left: 4px; }
+.feed-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 13px 13px 0; }
+.camera-switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 13px 12px; }
+.camera-switcher [aria-pressed="true"] { border-color: var(--accent); background: #263b44; color: #e8fbf8; }
+.camera-switcher p { flex-basis: 100%; margin: 0; }
+.camera-switcher p:empty { display: none; }
+.panel-tools, .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.legend { color: var(--muted); gap: 12px; font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 9px; height: 9px; border: 2px solid; border-radius: 2px; }
+.swatch-zone { color: #f5c163; }
+.swatch-person { color: #8cde98; }
+.swatch-face { border-color: #f08bbc #37e1d7 #37e1d7 #f08bbc; }
+.control {
+  min-height: 37px;
+  padding: 7px 12px;
+  border: 1px solid #43515a;
+  border-radius: 7px;
+  background: #26323b;
+  color: #eff5f7;
+  font-size: 13px;
+  font-weight: 600;
+}
+.control:hover:not(:disabled) { background: #31434d; border-color: #63817e; }
+.control-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.control-primary:hover:not(:disabled) { background: #b3fae3; border-color: #b3fae3; }
+.control-quiet { background: transparent; }
+.control-zone { display: inline-flex; align-items: center; gap: 8px; }
+.control-zone::before { content: ""; width: 11px; height: 11px; border: 1px dashed #9be5d1; border-radius: 2px; }
+.inline-note { margin: 10px 14px 0; font-size: 13px; }
+.inline-note:empty { display: none; }
+.analysis-content { padding: 0 16px 17px; }
+.face-output {
+  display: grid;
+  gap: 5px;
+  color: #dce6eb;
+  background: #11191f;
+  border: 1px solid #33424b;
+  border-left: 3px solid #607783;
+  border-radius: 8px;
+  padding: 11px 12px;
+}
+.face-output[data-tone="match"] { border-left-color: var(--accent); background: #1b3029; }
+.face-output[data-tone="match"] strong { color: #a2f3d9; }
+.face-output[data-tone="unknown"] { border-left-color: var(--amber); background: #28241c; }
+.face-output[data-tone="unknown"] strong { color: #f8d49a; }
+.field-label { color: var(--muted); font-size: 12px; }
+.face-output strong { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.face-metrics { display: grid; grid-template-columns: 1fr 1fr; margin-top: 11px; gap: 8px; }
+.face-metrics div { display: grid; gap: 2px; border: 1px solid var(--line); padding: 8px 10px; border-radius: 8px; }
+.face-metrics dd { font: 600 17px/1.4 var(--mono); }
+.model-line { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding-block: 11px; border-bottom: 1px solid var(--line); }
+.model-line strong { font-size: 13px; text-align: right; }
+.model-warning { font-size: 12px; margin-top: 8px; color: var(--amber); }
+.face-enroll { border-bottom: 1px solid var(--line); }
+.face-enroll summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 12px; font-size: 13px; font-weight: 600; }
+.face-enroll summary::-webkit-details-marker { display: none; }
+.face-enroll summary::after { content: "+"; color: var(--accent); font: 17px/1 var(--mono); }
+.face-enroll[open] summary::after { content: "−"; }
+.face-enroll form { display: grid; gap: 8px; padding-bottom: 13px; }
+.face-enroll label { color: #c4d1d8; font-size: 12px; }
+.face-enroll input, .face-enroll select, .event-select, .entry select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #43515a;
+  border-radius: 7px;
+  background: var(--inset);
+  padding: 7px 9px;
+  color: #ecf3f7;
+  font-size: 13px;
+}
+.face-enroll input[type="file"]::file-selector-button {
+  margin-right: 8px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: #283c42;
+  color: #f0fbff;
+  cursor: pointer;
+}
+.face-enroll p { font-size: 12px; }
+.face-enroll p:empty { display: none; }
+.scene-info { margin-top: 10px; font-size: 12px; }
+.scene-info strong { color: #d4dfe3; }
+.system-message { margin-top: 10px; font-size: 12px; }
+.system-message:empty { display: none; }
+.events { grid-column: 1 / -1; }
+.events-heading { padding-bottom: 9px; }
+.queue-button { color: var(--amber); border-color: #5e4e38; background: #30291f; }
+.queue-button[aria-pressed="true"] { background: var(--amber); color: #302415; border-color: var(--amber); }
+.queue-button:hover:not(:disabled) { background: #493c28; color: #ffe0ae; border-color: var(--amber); }
+.event-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 0 18px 14px; }
+.event-filters label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; min-width: 145px; }
+.event-filters select { padding-right: 22px; }
+.profile-search { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin: 0 18px 10px; }
+.profile-search label { display: grid; gap: 4px; flex: 1 1 180px; max-width: 400px; color: var(--muted); font-size: 12px; }
+.profile-search input { width: 100%; min-width: 0; }
+.profile-result { margin: 0 18px 12px; font-size: 13px; }
+.profile-result:empty { display: none; }
+.event-count { align-self: end; margin-left: auto; padding-bottom: 7px; font-size: 12px; }
+.entry-list { padding-inline: 18px; }
+.entry {
+  display: grid;
+  grid-template-columns: 114px minmax(0, 1fr) minmax(155px, 205px);
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.event-thumb { display: block; width: 100%; aspect-ratio: 16 / 10; background: var(--inset); border: 1px solid #39474d; border-radius: 8px; overflow: hidden; }
+.event-thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.event-thumb:hover, .event-thumb:focus-visible { border-color: var(--accent); }
+.event-thumb.empty-thumb { display: grid; place-items: center; color: #7b929b; font: 18px var(--mono); }
+.event-media { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.clip-duration { color: var(--muted); font: 12px var(--mono); }
+.clip-recording { color: var(--amber); font-size: 12px; }
+.clip-dialog { width: min(800px, calc(100% - 32px)); max-height: calc(100% - 32px); color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.clip-dialog::backdrop { background: #050b10c9; }
+.clip-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.clip-player { position: relative; }
+.clip-dialog video { display: block; width: 100%; max-height: 68vh; background: #080d11; border-radius: 8px; }
+.clip-match { position: absolute; top: 10px; left: 10px; max-width: calc(100% - 20px); padding: 6px 10px; color: #e8fbf8; background: #0d171f; border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; pointer-events: none; }
+.clip-dialog footer { margin-top: 12px; }
+.entry-title { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.entry-title strong { color: #edf4f6; font-size: 15px; }
+.entry p { margin-top: 4px; color: #bbcbd0; font-size: 13px; overflow-wrap: anywhere; }
+.entry time { display: inline-block; margin-top: 4px; font: 12px/1.5 var(--mono); color: var(--muted); }
+.pill { display: inline-block; padding: 2px 7px; border-radius: 5px; background: #303d45; color: #d1dde3; font-size: 11px; font-weight: 600; }
+.pill[data-review="pending"] { background: #453621; color: #ffd695; }
+.pill[data-review="reviewed"] { background: #214236; color: #a3e6c9; }
+.empty-events { min-height: 100px; display: grid; place-items: center; border-top: 1px solid var(--line); padding: 18px 8px; text-align: center; color: var(--muted); font-size: 14px; }
+.review-error { display: block; margin: 0 18px 12px; font-size: 13px; color: var(--red); }
+.review-error:empty { display: none; }
+@media (max-width: 1060px) {
+  .header-inner, .dashboard { width: calc(100% - 48px); }
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr) 285px; gap: 14px; }
+  .telemetry-unit { padding-inline: 9px; }
+}
+@media (max-width: 800px) {
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .dashboard { padding-block: 25px 34px; }
+  .header-inner { gap: 14px; }
+  .main-nav { margin-left: 0; gap: 18px; }
+  .analysis-content { padding-inline: 18px; }
+}
+@media (max-width: 620px) {
+  .main-nav { display: none; }
+}
+@media (max-width: 530px) {
+  .header-inner, .dashboard { width: calc(100% - 28px); }
+  .header-inner { min-height: 58px; gap: 8px; flex-wrap: wrap; }
+  .header-tools { gap: 6px; margin-inline-start: auto; }
+  .language-menu { position: static; }
+  .status { font-size: 12px; }
+  .panel-heading { min-height: 54px; padding-inline: 12px; }
+  .page-heading { margin-bottom: 16px; }
+  .feed { margin-inline: 8px; }
+  .telemetry { margin: 10px 8px 0; grid-template-columns: 1fr 1fr; }
+  .telemetry-unit:nth-child(odd) { border-left: 0; }
+  .telemetry-unit:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .telemetry-unit:last-child { grid-column: 1 / -1; }
+  .feed-tools { margin-inline: 9px; gap: 8px; }
+  .event-filters { margin-inline: 12px; }
+  .profile-search, .profile-result { margin-inline: 12px; }
+  .event-filters label { flex: 1; min-width: min(125px, 100%); }
+  .event-count { margin-left: 0; padding-bottom: 0; }
+  .entry-list { padding-inline: 12px; }
+  .entry { grid-template-columns: 78px minmax(0, 1fr); gap: 8px 11px; }
+  .entry select { grid-column: 2; }
+  .entry time { font-size: 11px; }
+}
+
+/* Camera topology */
+body {
+  background: radial-gradient(ellipse at 43% 8%, #183237 0, transparent 54rem),
+    radial-gradient(ellipse at 94% 31%, #13252a 0, transparent 44rem), #090e11;
+  --surface: #101a1f;
+  --inset: #0a1318;
+  --line: #2a4147;
+  --accent: #8de8d4;
+}
+.app-header { background: #0a1115ec; }
+.dashboard { padding-top: 30px; }
+.page-heading-line { display: flex; justify-content: space-between; align-items: end; gap: 14px; }
+.page-heading p { margin-top: 7px; color: #abc4c8; font-size: 14px; }
+.page-heading h1 { color: #eefbf9; }
+.jump-link { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.jump-link span { color: var(--accent); }
+.dashboard-grid { grid-template-columns: minmax(0, 1fr) minmax(300px, 365px); }
+.panel { background: linear-gradient(146deg, #1c2b30, #101a1f 52%); border-color: #33474d; }
+.topology { grid-column: 1; grid-row: 1; background: #101b20; overflow: hidden; }
+.analysis-card { grid-column: 2; grid-row: 1; }
+.feed-card { grid-column: 1 / -1; }
+.feed-card .feed { max-height: 690px; }
+.topology .panel-heading { border-bottom: 1px solid #2a4248; }
+.graph-badge { color: #bacacc; border: 1px solid #3e5559; background: #15252a; padding: 3px 8px; border-radius: 5px; font-size: 11px; }
+.graph-badge[data-state="running"] { color: #a3f1db; border-color: #3d6d66; }
+.graph-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(175px, 1fr) minmax(245px, 1fr);
+  align-items: center;
+  gap: clamp(22px, 6vw, 100px);
+  min-height: 363px;
+  padding: 23px clamp(14px, 3.5vw, 48px);
+  isolation: isolate;
+  background: radial-gradient(ellipse at 48% 45%, #1c393e 0, transparent 76%),
+    radial-gradient(circle, #69878541 1px, transparent 1.3px), #0c151b;
+  background-size: auto, 21px 21px, auto;
+}
+#graph-wires { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.graph-hub { position: relative; display: grid; justify-items: center; gap: 12px; text-align: center; }
+.graph-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(100px, 13vw, 162px);
+  aspect-ratio: 1;
+  border: 1px solid #8c9eb65d;
+  border-radius: 50%;
+  background: radial-gradient(circle, #66548669, transparent 70%), #111d26e0;
+  box-shadow: 0 0 50px #8a79cf2c, inset 0 0 28px #9f83cf25;
+}
+.graph-orb::before, .graph-orb::after { position: absolute; inset: 10%; content: ""; border: 1px dashed #aaa0e9a0; border-radius: 50%; }
+.graph-orb::before { border-top-color: #d8c6ff; }
+.graph-orb::after { inset: 21%; border-style: solid; border-color: #a496d272; }
+.orb-core {
+  display: grid;
+  place-items: center;
+  width: 36%;
+  aspect-ratio: 1;
+  border: 1px solid #e0cffd;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 29%, #f0dcff, #b292f0 43%, #6d55aa 83%);
+  box-shadow: 0 0 15px #dcbdf2c0, 0 0 42px #9b7cf0a8;
+}
+.orb-core::after { content: ""; width: 36%; aspect-ratio: 1; border: 2px solid #41316b; border-radius: 50%; box-shadow: 0 0 0 2px #ebdffe79; }
+@media (prefers-reduced-motion: no-preference) {
+  .graph-orb::before { animation: camera-orbit 16s linear infinite paused; }
+  .orb-core { animation: camera-pulse 2.8s ease-in-out infinite paused; }
+  .graph-orb[data-live="true"]::before,
+  .graph-orb[data-live="true"] .orb-core { animation-play-state: running; }
+  @keyframes camera-orbit { to { transform: rotate(1turn); } }
+  @keyframes camera-pulse {
+    0%, 100% { transform: scale(1); opacity: .9; }
+    50% { transform: scale(1.13); opacity: 1; }
+  }
+}
+.graph-hub strong { color: #f0f4ff; font-size: 14px; display: block; max-width: 100%; overflow-wrap: anywhere; }
+.graph-hub small { color: #a9c3c7; display: block; font-size: 11px; }
+.graph-branches { display: grid; gap: 10px; }
+.graph-node {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 62px;
+  padding: 8px 11px 8px 14px;
+  text-align: left;
+  background: linear-gradient(115deg, #183038f5, #111e27f9);
+  border: 1px solid #41616a;
+  border-radius: 8px;
+  color: #dff6f1;
+  transition: border-color .18s, background .18s;
+}
+.graph-node::before { content: ""; position: absolute; left: -4px; top: calc(50% - 3px); width: 7px; height: 7px; border-radius: 50%; background: #a2c9c9; box-shadow: 0 0 9px #a4eee692; }
+.graph-node:hover { border-color: #8bbab4; }
+.graph-node[aria-pressed="true"] { background: linear-gradient(115deg, #37413d, #172b30); border-color: #dbc88f; color: #fff1c4; }
+.graph-node[aria-pressed="true"]::before { background: #fae3a1; box-shadow: 0 0 12px #fbe196e3; }
+.graph-node strong { display: block; font-size: 13px; line-height: 1.3; }
+.graph-node small { display: block; margin-top: 3px; color: #afd0d0; font-size: 11px; }
+.graph-node .graph-value { min-width: 27px; font: 600 17px/1.2 var(--mono); text-align: right; white-space: nowrap; }
+.graph-value em { margin-left: 4px; font: 10px/1.2 system-ui, sans-serif; color: #afc9cc; }
+.graph-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 16px; min-height: 70px; border-top: 1px solid #345057; }
+.graph-footer strong { display: block; font-size: 13px; }
+.graph-footer p { color: #b3c8cd; font-size: 12px; }
+.graph-footer .control { white-space: nowrap; }
+.analysis-card .panel-heading { border-bottom: 1px solid #34494e; margin-bottom: 14px; }
+.analysis-card .face-metrics div { background: #0a151b89; border-color: #365158; }
+.analysis-card .model-line { border-color: #31474f; }
+.motion-content { display: none; }
+[data-mode="motion"] .motion-content { display: revert; }
+[data-mode="motion"] .graph-node.motion-content { display: grid; }
+[data-mode="motion"] .standard-content { display: none; }
+[data-faces="off"] .face-content { display: none; }
+[data-mode="motion"] .face-content > .face-output { margin-top: 12px; }
+.graph-node .motion-readout { font: 600 13px/1.2 system-ui, sans-serif; }
+.motion-help { margin-top: 12px; font-size: 13px; }
+.event-thumb, .entry select, .event-select { border-color: #3e565d; }
+@media (prefers-reduced-motion: reduce) { .graph-node { transition: none; } }
+@media (max-width: 1060px) {
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr) 290px; }
+  .graph-stage { gap: 20px; grid-template-columns: minmax(110px, .8fr) minmax(185px, 1.2fr); }
+}
+@media (max-width: 800px) {
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .topology, .analysis-card, .feed-card { grid-column: 1; grid-row: auto; }
+  .topology { order: 0; }
+  .analysis-card { order: 1; }
+  .feed-card { order: 2; }
+  .events { order: 3; }
+}
+@media (max-width: 530px) {
+  .page-heading-line { flex-wrap: wrap; align-items: start; gap: 10px; }
+  .page-heading p { font-size: 13px; }
+  .graph-stage { min-height: 0; padding: 16px 9px; gap: 13px; grid-template-columns: minmax(72px, .73fr) minmax(0, 1.27fr); }
+  .graph-orb { width: min(92px, 24vw); }
+  .graph-node { min-height: 56px; padding-inline: 8px; gap: 4px; }
+  .graph-node strong { font-size: 12px; }
+  .graph-node small { font-size: 10px; }
+  .graph-node .graph-value { min-width: 17px; font-size: 14px; }
+  .graph-value em { display: none; }
+  .graph-footer { align-items: flex-start; flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>MotionLog</a>
+    <nav class="main-nav" aria-label="Разделы панели">
+      <a href="#monitoring">Обзор</a>
+      <a href="#live-camera">Камера</a>
+      <a href="#journal">События</a>
+    </nav>
+    <div class="header-tools">
+      <details class="language-menu" id="language-menu">
+        <summary class="language-trigger" id="language-trigger" aria-label="Язык интерфейса"><span id="language-code">ҚАЗ</span></summary>
+        <div class="language-options">
+          <button type="button" lang="kk" data-language="kk" aria-pressed="true"><strong>ҚАЗ</strong> Қазақша</button>
+          <button type="button" lang="ru" data-language="ru" aria-pressed="false"><strong>РУ</strong> Русский</button>
+        </div>
+      </details>
+      <span class="status" id="state" data-state="starting" role="status">Загрузка</span>
+      <p class="language-result muted" id="language-result" role="status"></p>
+    </div>
+  </div>
+</header>
+<main class="dashboard" id="monitoring">
+  <div class="page-heading page-heading-line">
+    <div>
+      <h1>Видеомониторинг</h1>
+      <p>Камера, анализ кадра и события</p>
+    </div>
+    <a class="control jump-link" href="#live-camera">К видеопотоку <span aria-hidden="true">↓</span></a>
+  </div>
+  <div class="dashboard-grid">
+    <section class="panel topology" aria-labelledby="graph-title">
+      <div class="panel-heading">
+        <h2 id="graph-title">Карта наблюдения</h2>
+        <span class="graph-badge" id="graph-state" data-state="starting">Подключение</span>
+      </div>
+      <div class="graph-stage" id="graph-stage">
+        <canvas id="graph-wires" aria-hidden="true"></canvas>
+        <div class="graph-hub">
+          <div class="graph-orb" id="graph-orb" aria-hidden="true"><span class="orb-core"></span></div>
+          <div><strong id="graph-source">Источник видео</strong><small id="graph-mode">Ожидание данных</small></div>
+        </div>
+        <div class="graph-branches" role="group" aria-label="Данные камеры">
+          <button class="graph-node" type="button" data-signal="video" aria-pressed="true"><span><strong>Видеопоток</strong><small>Кадры для просмотра</small></span><span class="graph-value"><span id="graph-fps">—</span><em>FPS</em></span></button>
+          <button class="graph-node standard-content" type="button" data-signal="people" aria-pressed="false"><span><strong>Объекты</strong><small>Людей в кадре</small></span><span class="graph-value" id="graph-people">—</span></button>
+          <button class="graph-node face-content" type="button" data-signal="faces" aria-pressed="false"><span><strong>Распознавание лиц</strong><small>Лиц в кадре</small></span><span class="graph-value" id="graph-faces">—</span></button>
+          <button class="graph-node motion-content" type="button" data-signal="motion" aria-pressed="false"><span><strong>Движение</strong><small>Изменения в кадре</small></span><span class="graph-value motion-readout" id="graph-motion">—</span></button>
+          <button class="graph-node" type="button" data-signal="events" aria-pressed="false"><span><strong>Журнал событий</strong><small>Ожидают проверки</small></span><span class="graph-value" id="graph-events">—</span></button>
+        </div>
+      </div>
+      <div class="graph-footer">
+        <div aria-live="polite"><strong id="signal-title">Видеопоток</strong><p id="signal-detail">Частота обновления изображения в панели.</p></div>
+        <a class="control jump-link" id="signal-link" href="#live-camera">Открыть видео <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <aside class="panel analysis-card" id="recognition" aria-labelledby="recognition-title">
+      <div class="panel-heading"><h2 id="recognition-title">Распознавание лиц</h2></div>
+      <div class="analysis-content">
+        <div class="motion-content">
+          <div class="face-output" id="motion-output">
+            <span class="field-label">Состояние кадра</span>
+            <strong id="motion-result" aria-live="polite">Ожидание видео</strong>
+          </div>
+          <p class="muted motion-help">Движение проверяется по всему кадру. Видео эпизода появится в журнале после записи.</p>
+        </div>
+        <div class="face-content">
+        <div class="face-output" id="face-output">
+          <span class="field-label">Лицо в кадре</span>
+          <strong id="face-result" aria-live="polite">Загрузка…</strong>
+        </div>
+        <dl class="face-metrics">
+          <div><dt class="field-label">Профили</dt><dd id="enrolled">0</dd></div>
+          <div><dt class="field-label">Образцы</dt><dd id="face-samples">0</dd></div>
+        </dl>
+        <p class="model-line"><span class="field-label">Модель лиц</span><strong id="face-method">Загрузка…</strong></p>
+        <p class="model-warning" id="face-warning" hidden></p>
+        <details class="face-enroll" id="face-photo" hidden>
+          <summary>Добавить фото лица</summary>
+          <form id="face-photo-form">
+            <label for="face-photo-name">Имя профиля</label>
+            <input id="face-photo-name" list="face-photo-profiles" maxlength="50" minlength="2" required placeholder="Имя нового или существующего профиля">
+            <datalist id="face-photo-profiles"></datalist>
+            <label for="face-photo-file">Фото с одним лицом, JPEG или PNG до 5 МБ</label>
+            <input id="face-photo-file" type="file" accept="image/jpeg,image/png" required>
+            <button class="control control-primary" id="upload-face" type="submit">Сохранить фото</button>
+            <p class="warning" id="face-photo-result" role="status"></p>
+          </form>
+        </details>
+        <details class="face-enroll" id="camera-sample" hidden>
+          <summary>Добавить кадр с камеры</summary>
+          <form id="face-enroll">
+            <label for="face-profile">Профиль для образца</label>
+            <select id="face-profile" required></select>
+            <p class="warning">Оставь в кадре одно лицо.</p>
+            <button class="control control-primary" id="capture-face" type="submit">Сохранить кадр</button>
+            <p class="warning" id="face-enroll-result" role="status"></p>
+          </form>
+        </details>
+        </div>
+        <p class="warning system-message" id="message" role="status"></p>
+      </div>
+    </aside>
+    <section class="panel feed-card" id="live-camera" aria-labelledby="feed-title">
+      <div class="panel-heading">
+        <h2 id="feed-title">Видеопоток</h2>
+        <span class="panel-note" id="feed-mode">Подключение</span>
+      </div>
+      <div class="camera-switcher" id="camera-switcher" role="group" aria-label="Источник видео" hidden>
+        <button class="control" type="button" data-camera="phone" aria-pressed="true">Телефон</button>
+        <button class="control" type="button" data-camera="laptop" aria-pressed="false">Камера ноутбука</button>
+        <p class="muted inline-note" id="camera-switch-result" role="status"></p>
+      </div>
+      <div class="feed" id="feed">
+        <img class="feed-image" id="feed-image" alt="Видео с отмеченными объектами" hidden>
+        <div class="feed-placeholder" id="feed-placeholder">
+          <span class="target-mark" aria-hidden="true"></span>
+          <strong id="feed-placeholder-title">Подключение источника</strong>
+          <p id="feed-placeholder-note">Изображение появится после запуска камеры.</p>
+        </div>
+        <div class="zone-overlay" id="zone-overlay" tabindex="0" aria-label="Редактор зоны" aria-describedby="zone-help" hidden>
+          <div class="zone-draft" id="zone-draft" hidden></div>
+        </div>
+      </div>
+      <dl class="telemetry">
+        <div class="telemetry-unit"><dt>Источник</dt><dd id="source">—</dd></div>
+        <div class="telemetry-unit"><dt id="people-label">Людей в кадре</dt><dd id="people">—</dd></div>
+        <div class="telemetry-unit"><dt>Кадры с камеры</dt><dd><span id="capture-fps">—</span><small>FPS</small></dd></div>
+        <div class="telemetry-unit"><dt>Видеопоток</dt><dd><span id="preview-fps">—</span><small>FPS</small></dd></div>
+        <div class="telemetry-unit"><dt>Анализ кадров</dt><dd><span id="analysis-fps">—</span><small>FPS</small></dd></div>
+      </dl>
+      <div class="feed-tools standard-content">
+        <div class="panel-tools">
+          <button class="control control-zone" id="edit-zone" type="button" disabled>Настроить зону</button>
+          <button class="control" id="edit-item" type="button" disabled>Отметить предмет</button>
+          <button class="control control-quiet" id="clear-item" type="button" hidden>Снять все отметки</button>
+          <button class="control control-primary" id="save-zone" type="button" hidden>Сохранить зону</button>
+          <button class="control control-quiet" id="cancel-zone" type="button" hidden>Отмена</button>
+        </div>
+        <div class="legend" aria-label="Цвета рамок">
+          <span><i class="swatch swatch-zone" aria-hidden="true"></i>Зона</span>
+          <span><i class="swatch swatch-person" aria-hidden="true"></i>Человек</span>
+          <span><i class="swatch swatch-face" aria-hidden="true"></i>Лицо</span>
+        </div>
+      </div>
+      <p class="muted inline-note standard-content" id="zone-help" hidden>Выдели прямоугольник на видео. Стрелки перемещают зону, Shift + стрелки меняют её размер.</p>
+      <p class="muted inline-note standard-content" id="zone-result" role="status"></p>
+      <p class="muted inline-note standard-content" id="item-monitor-status" role="status" hidden></p>
+    </section>
+    <section class="panel events" id="journal" aria-labelledby="journal-title">
+      <div class="panel-heading events-heading">
+        <h2 id="journal-title">Журнал событий</h2>
+        <button class="control queue-button" type="button" id="pending-events" aria-pressed="false">На проверке: 0</button>
+      </div>
+      <form class="profile-search" id="profile-search" role="search">
+        <label for="search-profile">Поиск записей по имени профиля
+          <input type="search" class="event-select" id="search-profile" maxlength="50" autocomplete="off">
+        </label>
+        <button class="control" type="submit">Найти</button>
+        <button class="control control-quiet" type="reset" id="clear-profile-search" hidden>Сбросить</button>
+      </form>
+      <p class="profile-result muted" id="profile-search-result" role="status"></p>
+      <div class="event-filters">
+        <label>Статус <select class="event-select" id="review-filter"><option value="">Все статусы</option><option value="pending">Ожидают проверки</option><option value="reviewed">Проверенные</option><option value="dismissed">Ложные срабатывания</option></select></label>
+        <label>Тип события <select class="event-select" id="event-type-filter"><option value="">Все события</option></select></label>
+        <label>Камера <select class="event-select" id="event-camera-filter"><option value="">Все камеры</option></select></label>
+        <span id="event-count" class="muted event-count"></span>
+      </div>
+      <p class="review-error" id="review-result" role="status"></p>
+      <div id="entries" class="entry-list"><p class="empty-events">Событий пока нет.</p></div>
+    </section>
+  </div>
+</main>
+<dialog class="clip-dialog" id="clip-dialog" aria-labelledby="clip-title">
+  <header><h2 id="clip-title">Видео события</h2><form method="dialog"><button class="control" type="submit">Закрыть</button></form></header>
+  <div class="clip-player">
+    <video id="clip-video" controls playsinline preload="metadata"></video>
+    <p class="clip-match" id="clip-match" hidden></p>
+  </div>
+  <footer><a id="clip-download" class="control control-quiet" download>Скачать видео</a></footer>
+</dialog>
+<script>
+const kazakhText = {
+  'MotionLog · Мониторинг': 'MotionLog · Бақылау',
+  'Язык интерфейса': 'Интерфейс тілі',
+  'Разделы панели': 'Панель бөлімдері',
+  'Обзор': 'Шолу',
+  'Камера': 'Камера',
+  'События': 'Оқиғалар',
+  'Загрузка': 'Жүктелуде',
+  'Загрузка…': 'Жүктелуде…',
+  'Видеомониторинг': 'Бейнебақылау',
+  'Камера, анализ кадра и события': 'Камера, кадр талдауы және оқиғалар',
+  'К видеопотоку': 'Бейнеағынға өту',
+  'Карта наблюдения': 'Бақылау картасы',
+  'Подключение': 'Қосылуда',
+  'Источник видео': 'Бейне көзі',
+  'Ожидание данных': 'Деректер күтілуде',
+  'Данные камеры': 'Камера деректері',
+  'Видеопоток': 'Бейнеағын',
+  'Кадры с камеры': 'Камерадан келетін кадрлар',
+  'Кадры для просмотра': 'Камерадан келетін кадрлар',
+  'Объекты': 'Нысандар',
+  'Людей в кадре': 'Кадрдағы адам саны',
+  'Распознавание лиц': 'Бет-әлпетті тану',
+  'Лиц в кадре': 'Кадрдағы бет саны',
+  'Движение': 'Қимыл',
+  'Изменения в кадре': 'Кадрдағы өзгерістер',
+  'Журнал событий': 'Оқиғалар журналы',
+  'Ожидают проверки': 'Тексеруді күтуде',
+  'Частота обновления изображения в панели.': 'Панельдегі кескіннің жаңару жиілігі.',
+  'Открыть видео': 'Бейнені ашу',
+  'Число людей, которых детектор нашёл в кадре.': 'Кадрда анықталған адам саны.',
+  'Посмотреть кадр': 'Кадрды көру',
+  'Число обнаруженных лиц. Совпадения с профилями видны в карточке распознавания.': 'Анықталған бет саны. Профиль сәйкестіктері бет-әлпетті тану бөлімінде көрінеді.',
+  'Открыть распознавание': 'Тану бөлімін ашу',
+  'Рамка отмечает участок кадра, в котором камера заметила движение.': 'Жақтау қимыл байқалған жерді көрсетеді.',
+  'Число событий, которые ожидают проверки оператором.': 'Тексеруді күтіп тұрған оқиғалар саны.',
+  'Открыть журнал': 'Журналды ашу',
+  'Состояние кадра': 'Кадр күйі',
+  'Ожидание видео': 'Бейне күтілуде',
+  'Движение проверяется по всему кадру. Видео эпизода появится в журнале после записи.': 'Қимыл бүкіл кадрдан анықталады. Жазба аяқталған соң бейне журналда көрінеді.',
+  'Лицо в кадре': 'Кадрдағы бет',
+  'Профили': 'Профильдер',
+  'Образцы': 'Үлгілер',
+  'Модель лиц': 'Бетті тану моделі',
+  'Добавить фото лица': 'Бет фотосын қосу',
+  'Имя профиля': 'Профиль аты',
+  'Имя нового или существующего профиля': 'Жаңа немесе бар профильдің аты',
+  'Фото с одним лицом, JPEG или PNG до 5 МБ': 'Бір адам көрінетін JPEG немесе PNG фотосы, 5 МБ-қа дейін',
+  'Сохранить фото': 'Фотоны сақтау',
+  'Добавить кадр с камеры': 'Камера кадрын қосу',
+  'Профиль для образца': 'Үлгі қосылатын профиль',
+  'Оставь в кадре одно лицо.': 'Кадрда бір адамның беті көрінсін.',
+  'Сохранить кадр': 'Кадрды сақтау',
+  'Модель действий': 'Әрекеттерді тану моделі',
+  'Не подключена': 'Қосылмаған',
+  'Подключена': 'Қосылған',
+  'Для предупреждений о возможной краже или драке нужна модель действий.': 'Ықтимал ұрлық не төбелес туралы ескерту үшін әрекеттерді тану моделі қажет.',
+  'Телефон': 'Телефон',
+  'Камера ноутбука': 'Ноутбук камерасы',
+  'Другая веб-камера': 'Басқа веб-камера',
+  'Сетевая камера': 'Желілік камера',
+  'Видеофайл': 'Бейнефайл',
+  'Источник не сохранён': 'Дереккөз сақталмаған',
+  'Видео с отмеченными объектами': 'Нысандар белгіленген бейне',
+  'Подключение источника': 'Бейне көзіне қосылуда',
+  'Изображение появится после запуска камеры.': 'Камера қосылғанда кескін пайда болады.',
+  'Редактор зоны': 'Аймақты белгілеу құралы',
+  'Источник': 'Дереккөз',
+  'Анализ кадров': 'Кадрларды талдау',
+  'Настроить зону': 'Аймақты белгілеу',
+  'Сохранить зону': 'Аймақты сақтау',
+  'Отмена': 'Бас тарту',
+  'Цвета рамок': 'Жақтаулардың түстері',
+  'Зона': 'Аймақ',
+  'Человек': 'Адам',
+  'Лицо': 'Бет',
+  'Выдели прямоугольник на видео. Стрелки перемещают зону, Shift + стрелки меняют её размер.': 'Бейнеде тікбұрышты аймақ белгіле. Бағыттауыш пернелер аймақты жылжытады, ал Shift пернесін бірге бассаң, өлшемі өзгереді.',
+  'На проверке: 0': 'Тексерілетін оқиғалар: 0',
+  'На проверке: {count}': 'Тексерілетін оқиғалар: {count}',
+  'Поиск записей по имени профиля': 'Жазбаларды профиль аты бойынша іздеу',
+  'Найти': 'Іздеу',
+  'Сбросить': 'Тазарту',
+  'Статус': 'Күйі',
+  'Все статусы': 'Барлық күй',
+  'Проверенные': 'Тексерілген',
+  'Ложные срабатывания': 'Қате анықталған',
+  'Тип события': 'Оқиға түрі',
+  'Все события': 'Барлық оқиға',
+  'Все камеры': 'Барлық камера',
+  'Событий пока нет.': 'Әзірге оқиға жоқ.',
+  'Видео события': 'Оқиға бейнесі',
+  'Закрыть': 'Жабу',
+  'Скачать видео': 'Бейнені жүктеп алу',
+  'Видеопоток недоступен': 'Бейнеағын қолжетімсіз',
+  'Панель подключится снова, когда появится изображение.': 'Кескін пайда болғанда панель қайта қосылады.',
+  'Переключение камеры…': 'Камера ауыстырылуда…',
+  'Переключение камеры': 'Камера ауыстырылуда',
+  'Не удалось переключить камеру.': 'Камераны ауыстыру мүмкін болмады.',
+  'Движение и лица': 'Қимыл және бет-әлпет',
+  'Режим коридора': 'Дәліз режимі',
+  'Камера {source}': '{source} камерасы',
+  'Сетевой поток': 'Желілік бейнеағын',
+  'В эфире': 'Эфирде',
+  'Обработка видео': 'Бейне өңделуде',
+  'Ожидание источника': 'Бейне көзі күтілуде',
+  'Видео обработано': 'Бейне өңделді',
+  'Видео обработано. События в журнале.': 'Бейне өңделді. Оқиғалар журналда көрсетіледі.',
+  'Видео обработано. События сохранены.': 'Бейне өңделді. Оқиғалар сақталды.',
+  'Ошибка': 'Қате',
+  'Запуск': 'Іске қосылуда',
+  'Есть': 'Бар',
+  'Нет': 'Жоқ',
+  'Обнаружено движение': 'Қимыл анықталды',
+  'Движения нет': 'Қимыл жоқ',
+  'Последний кадр': 'Соңғы кадр',
+  'Прямой эфир': 'Тікелей эфир',
+  'Ожидаем источник видео': 'Бейне көзіне қосылу күтілуде',
+  'Панель повторяет подключение.': 'Панель қайта қосылып жатыр.',
+  'Не удалось открыть видео': 'Бейнені ашу мүмкін болмады',
+  'Проверь источник видео и перезапусти программу.': 'Бейне көзін тексеріп, бағдарламаны қайта іске қос.',
+  'Телефон недоступен. Проверьте, открыт ли DroidCam.': 'Телефон қолжетімсіз. DroidCam ашық тұрғанын тексер.',
+  'Камера ноутбука недоступна. Повтор подключения…': 'Ноутбук камерасы қолжетімсіз. Қайта қосылуда…',
+  'Источник видео недоступен. Повтор подключения…': 'Бейне көзі қолжетімсіз. Қайта қосылуда…',
+  'Не удалось открыть видеофайл.': 'Бейнефайлды ашу мүмкін болмады.',
+  'Не удалось сохранить зону.': 'Аймақты сақтау мүмкін болмады.',
+  'Зона сохранена и применяется к новым кадрам.': 'Аймақ сақталды және жаңа кадрларға қолданылады.',
+  'Лицо в кадре не найдено': 'Кадрдан адамның беті табылмады',
+  'Распознавание недоступно': 'Бет-әлпетті тану қолжетімсіз',
+  'Добавь фото для распознавания': 'Тану үшін фото қос',
+  'Возможное совпадение: {names}': 'Ықтимал сәйкестік: {names}',
+  '. Без совпадения: {count}': '. Сәйкестік табылмағаны: {count}',
+  'Неизвестное лицо': 'Белгісіз адам',
+  'Неизвестных лиц: {count}': 'Белгісіз адам саны: {count}',
+  'Недоступна': 'Қолжетімсіз',
+  'Не удалось прочитать выбранное фото.': 'Таңдалған фотоны оқу мүмкін болмады.',
+  'Выбери фото в JPEG или PNG размером до 5 МБ.': 'Көлемі 5 МБ-тан аспайтын JPEG немесе PNG фотосын таңда.',
+  'Проверяю фото…': 'Фото тексерілуде…',
+  'Не удалось сохранить фото. Проверь имя и формат.': 'Фото сақталмады. Аты мен пішімін тексер.',
+  'Образец добавлен в профиль {name}.': 'Үлгі {name} профиліне қосылды.',
+  'Сохраняю кадр…': 'Кадр сақталуда…',
+  'Сервер не сохранил кадр.': 'Сервер кадрды сақтай алмады.',
+  'Образец сохранён. Камера уже использует его.': 'Үлгі сақталды. Камера оны қазірдің өзінде қолданады.',
+  'Поиск по журналу…': 'Журналдан ізделуде…',
+  'Показано {shown} из {total}': '{total} жазбаның {shown}-і көрсетілді',
+  'Открыть снимок события': 'Оқиға суретін ашу',
+  'Статус проверки': 'Тексеру күйі',
+  'Ожидает проверки': 'Тексеруді күтуде',
+  'Проверено': 'Тексерілді',
+  'Ложное срабатывание': 'Қате анықталды',
+  'Ищем записи…': 'Жазбалар ізделуде…',
+  'Нет событий с такими фильтрами.': 'Сүзгі шарттарына сай оқиға табылмады.',
+  'Записей с таким именем не найдено.': 'Бұл атпен жазба табылмады.',
+  'Возможное совпадение в кадре:': 'Кадрдағы ықтимал сәйкестік:',
+  'Лицо без подтверждённого совпадения.': 'Бет бойынша расталған сәйкестік жоқ.',
+  'Лицо: {name} (предположение)': 'Бет-әлпет: {name} (болжам)',
+  '{seconds} с': '{seconds} сек',
+  'Смотреть видео': 'Бейнені көру',
+  'Идёт запись…': 'Жазылып жатыр…',
+  'Видео недоступно': 'Бейне қолжетімсіз',
+  'Возможное совпадение за эпизод: {names}': 'Оқиғадағы ықтимал сәйкестік: {names}',
+  'Нет связи': 'Байланыс жоқ',
+  'Ожидание подключения': 'Қосылу күтілуде',
+  'Нет связи с локальным сервером. Проверь, запущена ли программа.': 'Жергілікті сервермен байланыс жоқ. Бағдарламаның іске қосылғанын тексер.',
+  'Не удалось сохранить статус события.': 'Оқиға күйін сақтау мүмкін болмады.',
+  'Не удалось сохранить язык интерфейса.': 'Интерфейс тілін сақтау мүмкін болмады.',
+  'Движение в кадре': 'Кадрдағы қимыл',
+  'backpack': 'Арқа сөмке',
+  'handbag': 'Қол сөмке',
+  'suitcase': 'Шабадан',
+  'Вход в зону': 'Аймаққа кіру',
+  'Длительное пребывание': 'Аймақта ұзақ болу',
+  'Предмет без человека': 'Қараусыз зат',
+  'Возможное изъятие товара': 'Тауардың ықтимал алынуы',
+  'Возможное изъятие предмета': 'Заттың ықтимал алынуы',
+  'Возможное ограбление': 'Ықтимал тонау',
+  'Возможная драка': 'Ықтимал төбелес',
+  'Возможное нападение': 'Ықтимал шабуыл',
+  'Возможный вандализм': 'Ықтимал вандализм',
+  'В кадре обнаружено движение.': 'Кадрда қимыл анықталды.',
+  'Отметить предмет': 'Затты белгілеу',
+  'Снять все отметки': 'Барлық белгіні алып тастау',
+  'Сохранить предмет': 'Затты бақылауға алу',
+  'Отметка сохранена. Подождите, пока предмет появится в счётчике наблюдения.': 'Белгі сақталды. Зат бақылау санағында көрінгенше күтіңіз.',
+  'Под наблюдением {ready} из {total} предметов': 'Бақылауда {ready}/{total} зат',
+  'Отметки предметов сняты.': 'Заттардың белгілері алынды.',
+  'Обведи предмет как можно точнее.': 'Затты жақтаудың ішіне дәл ал.',
+  'Источник видео изменился или недоступен.': 'Бейне көзі ауысты немесе қолжетімсіз.',
+  'Выделите предмет шириной и высотой хотя бы 1,5% кадра.': 'Ені мен биіктігі кадрдың кемінде 1,5%-ына тең затты белгіле.',
+  'На одной камере можно отметить до восьми предметов.': 'Бір камерада сегізге дейін зат белгілеуге болады.',
+  'Предмет #{id} оставался без человека поблизости.': '№{id} зат қараусыз қалды.',
+  'Предмет #{id} больше не виден на отмеченном месте.': '№{id} зат тұрған орнында көрінбейді.',
+  'В зону вошёл объект: {object}.': 'Аймаққа кірген нысан — {object}.',
+  'Впервые замечен: {time}': 'Алғаш байқалған уақыт — {time}',
+  'Перестал быть виден: {time}': 'Заттың көрінбей қалған уақыты — {time}',
+  'Рядом с предметом перед исчезновением: человек #{id}': 'Зат жоғалар алдында жақын маңда №{id} адам болды',
+  'Не удалось связать перемещение с человеком.': 'Затты кім қозғағанын анықтау мүмкін болмады.',
+  'Метка в видео: {seconds} с': 'Бейнедегі уақыт — {seconds} сек',
+  'Откройте панель MotionLog по локальному адресу.': 'MotionLog панелін жергілікті мекенжай арқылы аш.',
+  'Этот источник камеры недоступен.': 'Бұл бейне көзі қолжетімсіз.',
+  'Укажите камеру для переключения.': 'Ауысатын камераны көрсет.',
+  'Не удалось прочитать координаты зоны.': 'Аймақ координаттарын оқу мүмкін болмады.',
+  'Не удалось сохранить настройки на диск.': 'Баптауларды дискіге сақтау мүмкін болмады.',
+  'Выделите зону шириной и высотой хотя бы 2,5% кадра.': 'Ені мен биіктігі кадрдың кемінде 2,5%-ына тең аймақ белгіле.',
+  'Модель ещё загружается. Попробуйте снова через несколько секунд.': 'Модель әлі жүктелуде. Бірнеше секундтан соң қайталап көр.',
+  'Оставьте в кадре одно лицо и дождитесь появления рамки.': 'Кадрда бір адамның беті көрінсін және жақтау шыққанша күт.',
+  'Дождитесь свежего кадра и нажмите кнопку снова.': 'Жаңа кадр шыққанша күт, содан кейін батырманы қайта бас.',
+  'Не удалось записать образец на диск.': 'Үлгіні дискіге сақтау мүмкін болмады.',
+  'Имя: от 2 до 50 букв, цифр, пробелов, _ или -.': 'Ат 2–50 таңбадан тұруы керек. Әріптерді, сандарды, бос орынды, _ немесе - таңбасын қолдан.',
+  'Имя должно содержать не более 50 символов.': 'Атта 50 таңбадан аспауы керек.',
+  'Загрузите фото размером до 20 мегапикселей.': '20 мегапиксельден аспайтын фото жүкте.',
+  'Загрузите обычное фото JPEG или PNG.': 'JPEG немесе PNG пішіміндегі фото жүкте.',
+  'Выберите существующий профиль.': 'Бар профильдердің бірін таңда.',
+  'Не удалось обновить профиль. Попробуйте добавить другой образец.': 'Профиль жаңартылмады. Басқа үлгі қосып көр.',
+  'Не удалось сохранить образец лица.': 'Бет үлгісін сақтау мүмкін болмады.',
+  'Файлы YuNet и SFace не загрузились. Используется LBPH.': 'YuNet пен SFace файлдары жүктелмеді. LBPH қолданылып жатыр.',
+  'Нужен opencv-contrib-python (модуль cv2.face).': 'opencv-contrib-python кітапханасы қажет (cv2.face модулі).',
+  'Failed to fetch': 'Сервермен байланысу мүмкін болмады.',
+};
+
+let language = 'kk';
+
+function t(message, values = {}) {
+  message = String(message ?? '');
+  const text = language === 'kk' && Object.hasOwn(kazakhText, message) ? kazakhText[message] : message;
+  return text.replace(/\{(\w+)\}/g, (token, key) => String(values[key] ?? token));
+}
+
+function translateServer(message) {
+  if (language !== 'kk' || !message) return message;
+  const exact = t(message);
+  if (exact !== message) return exact;
+  for (const [pattern, translation] of serverPatterns) {
+    if (pattern.test(message)) return message.replace(pattern, translation);
+  }
+  return message
+    .replace(/YOLO не загружен \((.*?)\); используется базовый HOG\./s, 'YOLO жүктелмеді ($1). HOG детекторы қолданылып жатыр.')
+    .replace('Файл action_model не найден.', 'action_model файлы табылмады.')
+    .replace('Не удалось загрузить action_model:', 'action_model жүктелмеді:');
+}
+
+const serverPatterns = [
+  [/^Человек #(\d+) замечен в зоне\.$/, 'Аймақта №$1 адам байқалды.'],
+  [/^Человек #(\d+) в зоне не менее (\d+) с\.$/, '№$1 адам аймақта кемінде $2 секунд болды.'],
+  [/^(backpack|handbag|suitcase) #(\d+) без человека поблизости не менее (\d+) с\.$/, (_, object, id, seconds) => `${t(object)} №${id} кемінде ${seconds} секунд қараусыз қалды.`],
+  [/^Дополнительная модель выдала «(.+)» \((\d+)%\) (\d+) кадров подряд\. Требуется проверка видео\.$/, 'Қосымша модель қатарынан $3 кадрда «$1» нәтижесін ($2%) берді. Бейнені тексеру қажет.'],
+  [/^Ошибка загрузки модели лиц: (.+)$/s, 'Бетті тану моделін жүктеу қатесі: $1'],
+  [/^Ошибка анализа: (.+)$/s, 'Талдау қатесі: $1'],
+  [/^Ошибка обработки: (.+)$/s, 'Өңдеу қатесі: $1'],
+  [/^Найдено лиц: (\d+)\. Нужно одно чётко видимое лицо: .+$/s, 'Табылған бет саны: $1. Бір адамның беті анық көрінуі керек.'],
+  [/^Не удалось открыть фото\. Попробуйте обычный JPEG или PNG: .+$/s, 'Фотоны ашу мүмкін болмады. JPEG немесе PNG пішімін қолданып көр.'],
+  [/^Файл пуст: .+$/s, 'Файл бос.'],
+];
+
+function staticPanelTranslations() {
+  const updates = [];
+  for (const element of document.querySelectorAll('title, body :not(script)')) {
+    for (const node of element.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      const original = node.nodeValue;
+      const message = original.trim();
+      if (Object.hasOwn(kazakhText, message)) {
+        updates.push(() => { node.nodeValue = original.replace(message, () => t(message)); });
+      }
+    }
+    for (const attribute of ['aria-label', 'alt', 'placeholder']) {
+      const message = element.getAttribute(attribute);
+      if (message && Object.hasOwn(kazakhText, message)) updates.push(() => element.setAttribute(attribute, t(message)));
+    }
+  }
+  return updates;
+}
+</script>
+<script>
+const translateStaticPanel = staticPanelTranslations();
+const languageMenu = document.querySelector('#language-menu');
+const languageTrigger = document.querySelector('#language-trigger');
+const languageCode = document.querySelector('#language-code');
+const languageButtons = languageMenu.querySelectorAll('button[data-language]');
+const languageResult = document.querySelector('#language-result');
+const labels = {
+  motion: 'Движение в кадре', restricted_zone: 'Вход в зону',
+  unattended_item: 'Предмет без человека', possible_stealing: 'Возможное изъятие предмета',
+};
+const zoneObjectNames = {
+  car: ['Легковой автомобиль', 'Жеңіл көлік'], truck: ['Грузовик', 'Жүк көлігі'],
+  bus: ['Автобус', 'Автобус'], bicycle: ['Велосипед', 'Велосипед'],
+  motorcycle: ['Мотоцикл', 'Мотоцикл'], train: ['Поезд', 'Пойыз'],
+  airplane: ['Самолёт', 'Ұшақ'], boat: ['Лодка', 'Қайық'],
+  bench: ['Скамья', 'Орындық'], chair: ['Стул', 'Орындық'], couch: ['Диван', 'Диван'],
+  bed: ['Кровать', 'Кереует'], 'dining table': ['Стол', 'Үстел'], tv: ['Телевизор', 'Теледидар'],
+  refrigerator: ['Холодильник', 'Тоңазытқыш'], oven: ['Духовка', 'Тұмшапеш'],
+  'potted plant': ['Растение в горшке', 'Құмырадағы өсімдік'], 'washing machine': ['Стиральная машина', 'Кір жуғыш машина'],
+};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const feedImage = document.querySelector('#feed-image');
+const feedPlaceholder = document.querySelector('#feed-placeholder');
+const feedMode = document.querySelector('#feed-mode');
+const cameraSwitcher = document.querySelector('#camera-switcher');
+const cameraButtons = [...cameraSwitcher.querySelectorAll('button[data-camera]')];
+const cameraSwitchResult = document.querySelector('#camera-switch-result');
+const cameraNames = {phone: 'Телефон', laptop: 'Камера ноутбука'};
+const eventCameraNames = {...cameraNames, webcam: 'Другая веб-камера', network: 'Сетевая камера', file: 'Видеофайл', unknown: 'Источник не сохранён'};
+const graphStage = document.querySelector('#graph-stage');
+const dashboard = document.querySelector('#monitoring');
+const graphWires = document.querySelector('#graph-wires');
+const graphOrb = document.querySelector('#graph-orb');
+const graphNodes = [...graphStage.querySelectorAll('.graph-node')];
+const graphMode = document.querySelector('#graph-mode');
+const graphState = document.querySelector('#graph-state');
+const graphSource = document.querySelector('#graph-source');
+const signalTitle = document.querySelector('#signal-title');
+const signalDetail = document.querySelector('#signal-detail');
+const signalLink = document.querySelector('#signal-link');
+const placeholderTitle = document.querySelector('#feed-placeholder-title');
+const placeholderNote = document.querySelector('#feed-placeholder-note');
+const pageStatus = document.querySelector('#state');
+const systemMessage = document.querySelector('#message');
+const zoneOverlay = document.querySelector('#zone-overlay');
+const zoneDraft = document.querySelector('#zone-draft');
+const zoneEdit = document.querySelector('#edit-zone');
+const itemEdit = document.querySelector('#edit-item');
+const itemClear = document.querySelector('#clear-item');
+const zoneSave = document.querySelector('#save-zone');
+const zoneCancel = document.querySelector('#cancel-zone');
+const zoneHelp = document.querySelector('#zone-help');
+const zoneResult = document.querySelector('#zone-result');
+const itemMonitorStatus = document.querySelector('#item-monitor-status');
+const faceForm = document.querySelector('#face-enroll');
+const cameraSample = document.querySelector('#camera-sample');
+const profileSelect = document.querySelector('#face-profile');
+const captureButton = document.querySelector('#capture-face');
+const enrollResult = document.querySelector('#face-enroll-result');
+const photoDetails = document.querySelector('#face-photo');
+const photoForm = document.querySelector('#face-photo-form');
+const photoName = document.querySelector('#face-photo-name');
+const photoProfiles = document.querySelector('#face-photo-profiles');
+const photoInput = document.querySelector('#face-photo-file');
+const uploadButton = document.querySelector('#upload-face');
+const photoResult = document.querySelector('#face-photo-result');
+const reviewFilter = document.querySelector('#review-filter');
+const typeFilter = document.querySelector('#event-type-filter');
+const cameraFilter = document.querySelector('#event-camera-filter');
+const profileSearch = document.querySelector('#profile-search');
+const profileInput = document.querySelector('#search-profile');
+const profileResult = document.querySelector('#profile-search-result');
+const clearProfileSearch = document.querySelector('#clear-profile-search');
+const entries = document.querySelector('#entries');
+const clipDialog = document.querySelector('#clip-dialog');
+const clipTitle = document.querySelector('#clip-title');
+const clipVideo = document.querySelector('#clip-video');
+const clipMatch = document.querySelector('#clip-match');
+const clipDownload = document.querySelector('#clip-download');
+const pendingEvents = document.querySelector('#pending-events');
+const reviewResult = document.querySelector('#review-result');
+const reviewLabels = {pending: 'Ожидает проверки', reviewed: 'Проверено', dismissed: 'Ложное срабатывание'};
+for (const [value, name] of Object.entries(labels)) typeFilter.append(new Option(name, value));
+for (const [value, name] of Object.entries(eventCameraNames)) cameraFilter.append(new Option(name, value));
+let feedPath = '';
+let feedCamera = null;
+let savingCamera = false;
+let cameraError = '';
+let feedReady = false;
+let cameraLive = false;
+let previousEvents = '';
+let previousProfiles = '';
+let latestEvents = [];
+let profileEvents = [];
+let profileQuery = '';
+let appliedProfileQuery = '';
+let refreshId = 0;
+let appliedRefreshId = 0;
+let savedZone = null;
+let savedItems = [];
+let editingScene = null;
+let draftZone = null;
+let dragStart = null;
+let activePointer = null;
+let savingZone = false;
+let editingZone = false;
+let activeSignal = 'video';
+let lastStatus = null;
+let languageLoaded = false;
+let savingLanguage = false;
+let currentClip = null;
+const feedback = new Map();
+
+const signalInfo = {
+  video: ['Видеопоток', 'Частота обновления изображения в панели.', '#live-camera', 'Открыть видео'],
+  people: ['Объекты', 'Число людей, которых детектор нашёл в кадре.', '#live-camera', 'Посмотреть кадр'],
+  faces: ['Распознавание лиц', 'Число обнаруженных лиц. Совпадения с профилями видны в карточке распознавания.', '#recognition', 'Открыть распознавание'],
+  motion: ['Движение', 'Рамка отмечает участок кадра, в котором камера заметила движение.', '#live-camera', 'Посмотреть кадр'],
+  events: ['Журнал событий', 'Число событий, которые ожидают проверки оператором.', '#journal', 'Открыть журнал'],
+};
+
+function drawGraph() {
+  const stage = graphStage.getBoundingClientRect();
+  if (!stage.width || !stage.height) return;
+  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  graphWires.width = Math.round(stage.width * scale);
+  graphWires.height = Math.round(stage.height * scale);
+  const ctx = graphWires.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(scale, scale);
+  const orb = graphOrb.getBoundingClientRect();
+  const x1 = orb.left + orb.width / 2 - stage.left;
+  const y1 = orb.top + orb.height / 2 - stage.top;
+  for (const node of graphNodes) {
+    const rect = node.getBoundingClientRect();
+    if (!rect.width) continue;
+    const x2 = rect.left - stage.left;
+    const y2 = rect.top + rect.height / 2 - stage.top;
+    const bend = (x2 - x1) * .52;
+    const selected = activeSignal === node.dataset.signal;
+    const wire = ctx.createLinearGradient(x1, y1, x2, y2);
+    wire.addColorStop(0, selected ? '#cbb7fb' : '#a694c37d');
+    wire.addColorStop(.65, selected ? '#c7d7b2' : '#729c9b9e');
+    wire.addColorStop(1, selected ? '#f2d899' : '#a5c9c885');
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.bezierCurveTo(x1 + bend, y1, x2 - bend, y2, x2, y2);
+    ctx.strokeStyle = wire;
+    ctx.lineWidth = selected ? 2 : 1.1;
+    ctx.shadowColor = selected ? '#e0c893' : '#477c75';
+    ctx.shadowBlur = selected ? 12 : 3;
+    ctx.stroke();
+  }
+}
+
+function selectSignal(signal) {
+  activeSignal = signal;
+  for (const button of graphNodes) button.setAttribute('aria-pressed', String(button.dataset.signal === signal));
+  const [title, detail, href, caption] = signalInfo[signal];
+  signalTitle.textContent = t(title);
+  signalDetail.textContent = t(detail);
+  signalLink.href = href;
+  signalLink.firstChild.textContent = `${t(caption)} `;
+  drawGraph();
+}
+for (const node of graphNodes) node.addEventListener('click', () => selectSignal(node.dataset.signal));
+new ResizeObserver(drawGraph).observe(graphStage);
+
+feedImage.addEventListener('error', () => {
+  feedPath = '';
+  feedReady = false;
+  updateOrbMotion();
+  feedImage.hidden = true;
+  feedPlaceholder.hidden = false;
+  placeholderTitle.textContent = t('Видеопоток недоступен');
+  placeholderNote.textContent = t('Панель подключится снова, когда появится изображение.');
+  updateZoneEditor();
+});
+
+feedImage.addEventListener('load', () => {
+  feedReady = true;
+  updateOrbMotion();
+  if (zoneEdit.disabled && !editingZone) updateZoneEditor();
+});
+new ResizeObserver(drawZone).observe(document.querySelector('#feed'));
+
+function updateOrbMotion() {
+  const animate = String(cameraLive && feedReady && feedPath === '/stream.mjpg');
+  if (graphOrb.dataset.live !== animate) graphOrb.dataset.live = animate;
+}
+
+function updateFeed(state, camera = null) {
+  const path = state === 'running' ? '/stream.mjpg' : state === 'finished' ? '/frame.jpg' : '';
+  if (path === feedPath && camera === feedCamera) return;
+  feedPath = path;
+  feedCamera = camera;
+  feedReady = false;
+  updateOrbMotion();
+  feedImage.hidden = !path;
+  feedPlaceholder.hidden = Boolean(path);
+  if (path) {
+    feedImage.src = `${path}?t=${Date.now()}`;
+  } else {
+    feedImage.removeAttribute('src');
+  }
+}
+
+cameraSwitcher.addEventListener('click', async event => {
+  const button = event.target.closest('button[data-camera]');
+  if (!button || savingCamera || button.getAttribute('aria-pressed') === 'true') return;
+  savingCamera = true;
+  cameraError = '';
+  cameraSwitchResult.textContent = t('Переключение камеры…');
+  try {
+    const response = await fetch('/api/camera', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({camera: button.dataset.camera}),
+    });
+    if (!response.ok) throw new Error((await response.json()).error);
+    updateFeed('starting');
+  } catch (error) {
+    cameraError = error.message || 'Не удалось переключить камеру.';
+  } finally {
+    savingCamera = false;
+    if (cameraError) cameraSwitchResult.textContent = translateServer(cameraError);
+    await refresh();
+  }
+});
+
+function updateMonitorStatus(status) {
+  const mode = status.motion_only ? 'motion' : 'standard';
+  const faceMode = (status.face_matching ?? !status.motion_only) ? 'on' : 'off';
+  if (dashboard.dataset.mode !== mode || dashboard.dataset.faces !== faceMode) {
+    dashboard.dataset.mode = mode;
+    dashboard.dataset.faces = faceMode;
+    selectSignal('video');
+  }
+  const motionTitle = faceMode === 'on' ? 'Движение и лица' : 'Режим коридора';
+  document.querySelector('#recognition-title').textContent = t(status.motion_only ? motionTitle : 'Распознавание лиц');
+  document.querySelector('#people-label').textContent = t(status.motion_only ? 'Движение' : 'Людей в кадре');
+  const source = String(status.source ?? '');
+  const camera = /^\d+$/.test(source);
+  const remote = source.includes('://');
+  const switching = status.camera && status.requested_camera !== status.camera;
+  cameraSwitcher.hidden = !status.camera;
+  for (const button of cameraButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.camera === status.requested_camera));
+  }
+  if (!savingCamera) cameraSwitchResult.textContent = translateServer(cameraError || (switching ? 'Переключение камеры…' : ''));
+  cameraLive = !switching && status.state === 'running' && (camera || remote);
+  updateOrbMotion();
+  const sourceLabel = cameraNames[status.camera] ? t(cameraNames[status.camera]) :
+    camera ? t('Камера {source}', {source}) : remote ? t('Сетевой поток') : source.split(/[\\/]/).pop();
+  const statuses = {
+    running: camera || remote ? 'В эфире' : 'Обработка видео',
+    waiting: 'Ожидание источника',
+    finished: 'Видео обработано',
+    error: 'Ошибка',
+    starting: 'Запуск',
+  };
+  const label = t(statuses[status.state] ?? status.state);
+  pageStatus.dataset.state = status.state;
+  if (pageStatus.textContent !== label) pageStatus.textContent = label;
+
+  const sourceValue = document.querySelector('#source');
+  sourceValue.textContent = sourceLabel || '—';
+  sourceValue.title = sourceLabel;
+  const motion = status.state === 'running' ? t(status.motion_detected ? 'Есть' : 'Нет') : '—';
+  document.querySelector('#people').textContent = status.motion_only ? motion : status.people ?? '—';
+  if (status.motion_only) {
+    document.querySelector('#graph-motion').textContent = motion;
+    const result = status.state === 'finished' ? 'Видео обработано. События в журнале.' :
+      status.state !== 'running' ? 'Ожидание видео' : status.motion_detected ? 'Обнаружено движение' : 'Движения нет';
+    const field = document.querySelector('#motion-result');
+    if (field.textContent !== t(result)) field.textContent = t(result);
+    document.querySelector('#motion-output').dataset.tone = status.state === 'running' && status.motion_detected ? 'unknown' : 'idle';
+  }
+  document.querySelector('#preview-fps').textContent = status.preview_fps ?? '—';
+  document.querySelector('#capture-fps').textContent = status.capture_fps || '—';
+  document.querySelector('#analysis-fps').textContent = status.analysis_fps ?? status.fps ?? '—';
+  systemMessage.textContent = status.state === 'running' || status.state === 'error' ? translateServer(status.message || '') : '';
+
+  feedMode.textContent = status.state === 'finished' ? t('Последний кадр') :
+    status.state === 'running' ? t(camera || remote ? 'Прямой эфир' : 'Видеофайл') : '';
+  const hasVideo = status.state === 'running' || status.state === 'finished';
+  graphSource.textContent = sourceLabel || t('Источник видео');
+  graphMode.textContent = feedMode.textContent || label;
+  graphState.textContent = label;
+  graphState.dataset.state = status.state;
+  document.querySelector('#graph-fps').textContent = hasVideo ? status.preview_fps ?? '—' : '—';
+  document.querySelector('#graph-people').textContent = hasVideo ? status.people ?? '—' : '—';
+  document.querySelector('#graph-faces').textContent = hasVideo ? status.faces ?? '—' : '—';
+  if (switching) {
+    placeholderTitle.textContent = t('Переключение камеры');
+    placeholderNote.textContent = t(cameraNames[status.requested_camera] || 'Подключение');
+  } else if (status.state === 'waiting') {
+    placeholderTitle.textContent = t('Ожидаем источник видео');
+    placeholderNote.textContent = translateServer(status.message || 'Панель повторяет подключение.');
+  } else if (status.state === 'error') {
+    placeholderTitle.textContent = t('Не удалось открыть видео');
+    placeholderNote.textContent = translateServer(status.message || 'Проверь источник видео и перезапусти программу.');
+  } else if (status.state === 'starting') {
+    placeholderTitle.textContent = t('Подключение источника');
+    placeholderNote.textContent = t('Изображение появится после запуска камеры.');
+  }
+
+}
+
+function videoBounds() {
+  if (feedImage.hidden || !feedImage.naturalWidth) return null;
+  const bounds = feedImage.getBoundingClientRect();
+  const ratio = Math.min(bounds.width / feedImage.naturalWidth, bounds.height / feedImage.naturalHeight);
+  const width = feedImage.naturalWidth * ratio;
+  const height = feedImage.naturalHeight * ratio;
+  return {left: bounds.left + (bounds.width - width) / 2, top: bounds.top + (bounds.height - height) / 2, width, height};
+}
+
+function drawZone() {
+  const bounds = videoBounds();
+  zoneDraft.hidden = !editingZone || !draftZone || !bounds;
+  if (zoneDraft.hidden) return;
+  const overlay = zoneOverlay.getBoundingClientRect();
+  const [x1, y1, x2, y2] = draftZone;
+  zoneDraft.style.left = `${bounds.left - overlay.left + x1 * bounds.width}px`;
+  zoneDraft.style.top = `${bounds.top - overlay.top + y1 * bounds.height}px`;
+  zoneDraft.style.width = `${(x2 - x1) * bounds.width}px`;
+  zoneDraft.style.height = `${(y2 - y1) * bounds.height}px`;
+}
+
+function updateZoneEditor() {
+  const visible = Boolean(videoBounds());
+  const monitored = (lastStatus?.armed_item_regions ?? []).filter(region =>
+    savedItems.some(saved => saved.every((value, index) => value === region[index]))).length;
+  itemMonitorStatus.hidden = !visible || !savedItems.length;
+  const label = t('Под наблюдением {ready} из {total} предметов', {ready: monitored, total: savedItems.length});
+  if (itemMonitorStatus.textContent !== label) itemMonitorStatus.textContent = label;
+  zoneOverlay.hidden = !editingZone || !visible;
+  zoneHelp.hidden = !editingZone;
+  zoneEdit.hidden = itemEdit.hidden = Boolean(editingZone);
+  zoneEdit.disabled = !savedZone || !visible;
+  itemEdit.disabled = itemClear.disabled = savingZone || !visible || lastStatus?.state !== 'running';
+  itemClear.hidden = Boolean(editingZone) || !savedItems.length;
+  const itemMode = editingZone === 'item';
+  zoneSave.textContent = t(itemMode ? 'Сохранить предмет' : 'Сохранить зону');
+  zoneHelp.textContent = t(itemMode ? 'Обведи предмет как можно точнее.' :
+    'Выдели прямоугольник на видео. Стрелки перемещают зону, Shift + стрелки меняют её размер.');
+  zoneSave.hidden = zoneCancel.hidden = !editingZone;
+  zoneSave.disabled = !visible || savingZone || activePointer !== null || !draftZone
+    || Math.min(draftZone[2] - draftZone[0], draftZone[3] - draftZone[1]) < (itemMode ? .015 : .025);
+  zoneCancel.disabled = savingZone;
+  drawZone();
+}
+
+function zonePoint(event) {
+  const bounds = videoBounds();
+  if (!bounds || !bounds.width || !bounds.height) return null;
+  return [(event.clientX - bounds.left) / bounds.width, (event.clientY - bounds.top) / bounds.height];
+}
+
+function setZoneEnd(point) {
+  if (!point) return;
+  const [x, y] = point.map(value => Math.max(0, Math.min(1, value)));
+  const [sx, sy] = dragStart;
+  draftZone = [Math.min(x, sx), Math.min(y, sy), Math.max(x, sx), Math.max(y, sy)];
+  drawZone();
+}
+
+zoneOverlay.addEventListener('pointerdown', event => {
+  if (activePointer !== null || event.button !== 0 || savingZone) return;
+  const point = zonePoint(event);
+  if (!point || point.some(value => value < 0 || value > 1)) return;
+  activePointer = event.pointerId;
+  dragStart = point;
+  zoneOverlay.setPointerCapture(activePointer);
+  setZoneEnd(point);
+  updateZoneEditor();
+});
+zoneOverlay.addEventListener('pointermove', event => {
+  if (event.pointerId === activePointer) setZoneEnd(zonePoint(event));
+});
+zoneOverlay.addEventListener('pointerup', event => {
+  if (event.pointerId !== activePointer) return;
+  setZoneEnd(zonePoint(event));
+  activePointer = null;
+  updateZoneEditor();
+});
+zoneOverlay.addEventListener('lostpointercapture', event => {
+  if (event.pointerId !== activePointer) return;
+  activePointer = null;
+  const previous = editingZone === 'item' ? null : savedZone;
+  draftZone = previous && [...previous];
+  updateZoneEditor();
+});
+zoneOverlay.addEventListener('keydown', event => {
+  const direction = {ArrowLeft: [-.01, 0], ArrowRight: [.01, 0], ArrowUp: [0, -.01], ArrowDown: [0, .01]}[event.key];
+  if (!direction || savingZone || activePointer !== null || !draftZone) return;
+  event.preventDefault();
+  const [dx, dy] = direction;
+  const [x1, y1, x2, y2] = draftZone;
+  if (event.shiftKey) {
+    draftZone = [x1, y1, Math.min(1, Math.max(x1 + .03, x2 + dx)), Math.min(1, Math.max(y1 + .03, y2 + dy))];
+  } else {
+    const x = Math.max(-x1, Math.min(1 - x2, dx));
+    const y = Math.max(-y1, Math.min(1 - y2, dy));
+    draftZone = [x1 + x, y1 + y, x2 + x, y2 + y];
+  }
+  updateZoneEditor();
+});
+
+function editRegion(mode, region) {
+  editingZone = mode;
+  editingScene = lastStatus?.scene_key;
+  draftZone = region && [...region];
+  setFeedback(zoneResult);
+  updateZoneEditor();
+  zoneOverlay.focus();
+}
+zoneEdit.addEventListener('click', () => editRegion('zone', savedZone));
+itemEdit.addEventListener('click', () => editRegion('item', null));
+zoneCancel.addEventListener('click', () => {
+  const editButton = editingZone === 'item' ? itemEdit : zoneEdit;
+  editingZone = false;
+  activePointer = null;
+  setFeedback(zoneResult);
+  updateZoneEditor();
+  editButton.focus();
+});
+async function saveRegion(itemMode, region, sceneKey) {
+  savingZone = true;
+  updateZoneEditor();
+  try {
+    const response = await fetch(itemMode ? '/api/item-region' : '/api/zone', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({zone: region, scene_key: sceneKey}),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error ?? 'Не удалось сохранить зону.');
+    if (itemMode) savedItems = result.zone;
+    else savedZone = result.zone;
+    editingZone = false;
+    setFeedback(zoneResult, itemMode ? (region ? 'Отметка сохранена. Подождите, пока предмет появится в счётчике наблюдения.' : 'Отметки предметов сняты.')
+      : 'Зона сохранена и применяется к новым кадрам.');
+  } catch (error) {
+    setFeedback(zoneResult, error.message);
+  } finally {
+    savingZone = false;
+    updateZoneEditor();
+    if (!editingZone) (itemMode ? itemEdit : zoneEdit).focus();
+  }
+}
+zoneSave.addEventListener('click', () => saveRegion(editingZone === 'item', draftZone, editingScene));
+itemClear.addEventListener('click', () => saveRegion(true, null, lastStatus?.scene_key));
+
+function updateFaceStatus(status) {
+  const matches = status.face_matches ?? [];
+  const unknown = Math.max(0, (status.faces ?? 0) - matches.length);
+  let result = t('Лицо в кадре не найдено');
+  if (status.state === 'starting') {
+    result = t('Загрузка…');
+  } else if (status.face_method === 'Недоступна') {
+    result = t('Распознавание недоступно');
+  } else if (status.state !== 'running' && status.state !== 'finished') {
+    result = t('Ожидание видео');
+  } else if (!status.face_samples) {
+    result = t('Добавь фото для распознавания');
+  } else if (matches.length) {
+    result = t('Возможное совпадение: {names}', {names: matches.join(', ')});
+    if (unknown) result += t('. Без совпадения: {count}', {count: unknown});
+  } else if (unknown) {
+    result = unknown === 1 ? t('Неизвестное лицо') : t('Неизвестных лиц: {count}', {count: unknown});
+  }
+  document.querySelector('#enrolled').textContent = status.faces_enrolled;
+  document.querySelector('#face-samples').textContent = status.face_samples ?? '—';
+  document.querySelector('#face-method').textContent = t(status.face_method ?? 'Загрузка…');
+  const warning = document.querySelector('#face-warning');
+  warning.textContent = translateServer(status.face_warning || '');
+  warning.hidden = !status.face_warning;
+  const field = document.querySelector('#face-result');
+  if (field.textContent !== result) field.textContent = result;
+  const active = status.state === 'running' || status.state === 'finished';
+  document.querySelector('#face-output').dataset.tone = active && matches.length ? 'match' : active && unknown ? 'unknown' : 'idle';
+
+  const profiles = status.face_profiles ?? [];
+  const profilesKey = JSON.stringify(profiles);
+  if (profilesKey !== previousProfiles) {
+    const selected = profileSelect.value;
+    profileSelect.replaceChildren(...profiles.map(name => new Option(name, name)));
+    photoProfiles.replaceChildren(...profiles.map(name => new Option(name, name)));
+    if (profiles.includes(selected)) profileSelect.value = selected;
+    if (!photoName.value && profiles.length === 1) photoName.value = profiles[0];
+    previousProfiles = profilesKey;
+  }
+  cameraSample.hidden = !(status.camera_enrollment && status.state === 'running' && profiles.length);
+  photoDetails.hidden = !status.face_method || status.face_method === 'Недоступна';
+}
+
+function readPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = () => reject(new Error('Не удалось прочитать выбранное фото.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function setFeedback(element, message = '', values) {
+  feedback.set(element, {message, values});
+  element.textContent = values ? t(message, values) : translateServer(message);
+}
+
+photoForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const photo = photoInput.files[0];
+  if (!photo || photo.size > 5 * 1024 * 1024) {
+    setFeedback(photoResult, 'Выбери фото в JPEG или PNG размером до 5 МБ.');
+    return;
+  }
+  uploadButton.disabled = true;
+  setFeedback(photoResult, 'Проверяю фото…');
+  try {
+    const image = await readPhoto(photo);
+    const response = await fetch('/api/face-photo', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name: photoName.value.trim(), image}),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error ?? 'Не удалось сохранить фото. Проверь имя и формат.');
+    photoInput.value = '';
+    document.querySelector('#face-samples').textContent = result.samples;
+    setFeedback(photoResult, 'Образец добавлен в профиль {name}.', {name: result.profile});
+  } catch (error) {
+    setFeedback(photoResult, error.message);
+  } finally {
+    uploadButton.disabled = false;
+  }
+});
+
+faceForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  captureButton.disabled = true;
+  setFeedback(enrollResult, 'Сохраняю кадр…');
+  try {
+    const response = await fetch('/api/face-sample', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name: profileSelect.value}),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error ?? 'Сервер не сохранил кадр.');
+    document.querySelector('#face-samples').textContent = result.samples;
+    setFeedback(enrollResult, 'Образец сохранён. Камера уже использует его.');
+  } catch (error) {
+    setFeedback(enrollResult, error.message);
+  } finally {
+    captureButton.disabled = false;
+  }
+});
+
+function renderEvents() {
+  const pendingCount = latestEvents.filter(event => supportedEvent(event) && event.review === 'pending').length;
+  document.querySelector('#graph-events').textContent = pendingCount;
+  pendingEvents.textContent = t('На проверке: {count}', {count: pendingCount});
+  pendingEvents.setAttribute('aria-pressed', String(reviewFilter.value === 'pending'));
+  const searching = profileQuery !== appliedProfileQuery;
+  const results = searching ? [] : (profileQuery ? profileEvents : latestEvents).filter(supportedEvent);
+  const filtered = results.filter(event => (!reviewFilter.value || event.review === reviewFilter.value)
+    && (!typeFilter.value || event.type === typeFilter.value)
+    && (!cameraFilter.value || cameraFilter.value === (event.camera || 'unknown')));
+  const counts = new Map();
+  if (profileQuery) {
+    for (const event of filtered) {
+      const camera = eventCameraName(event);
+      counts.set(camera, (counts.get(camera) ?? 0) + 1);
+    }
+  }
+  const cameras = [...counts].map(([camera, count]) => `${camera} — ${count}`).join(' · ');
+  profileResult.textContent = searching ? t('Поиск по журналу…') : cameras;
+  document.querySelector('#event-count').textContent = searching ? '' : t('Показано {shown} из {total}', {shown: filtered.length, total: results.length});
+  entries.innerHTML = filtered.length ? filtered.map(e => `<article class="entry">
+${e.snapshot ? `<a class="event-thumb" href="/evidence/${encodeURIComponent(e.snapshot)}" target="_blank" rel="noopener" aria-label="${t('Открыть снимок события')}"><img src="/evidence/${encodeURIComponent(e.snapshot)}" alt="" loading="lazy"></a>` : '<div class="event-thumb empty-thumb" aria-hidden="true">—</div>'}
+<div><div class="entry-title"><strong>${esc(t(labels[e.type] || e.type))}</strong><span class="pill" data-review="${esc(e.review)}">${esc(t(reviewLabels[e.review] || e.review))}</span></div>
+${eventDetails(e)}${faceEventSummary(e)}<time>${esc(eventDate(e.timestamp))}</time> <span class="clip-duration">${esc(eventCameraName(e))}</span>${clipControls(e)}</div>
+<select aria-label="${t('Статус проверки')}" data-id="${esc(e.id)}">${Object.entries(reviewLabels).map(([state, label]) => `<option value="${state}" ${e.review === state ? 'selected' : ''}>${t(label)}</option>`).join('')}</select></article>`).join('')
+    : `<p class="empty-events">${t(searching ? 'Ищем записи…' : results.length ? 'Нет событий с такими фильтрами.' : profileQuery ? 'Записей с таким именем не найдено.' : 'Событий пока нет.')}</p>`;
+}
+
+function supportedEvent(event) {
+  return Object.hasOwn(labels, event.type) && (event.type !== 'restricted_zone' || Boolean(event.zone_object));
+}
+
+function eventDate(timestamp) {
+  return new Date(timestamp).toLocaleString(language === 'kk' ? 'kk-KZ' : 'ru-RU');
+}
+
+function eventDetails(event) {
+  if (event.zone_object) {
+    const object = zoneObjectNames[event.zone_object]?.[language === 'kk' ? 1 : 0] ?? event.zone_object;
+    return `<p>${esc(t('В зону вошёл объект: {object}.', {object}))}</p>`;
+  }
+  if (!event.item_change) return `<p>${esc(translateServer(event.reason || ''))}</p>`;
+  const moved = event.item_change === 'moved';
+  const description = moved ? 'Предмет #{id} больше не виден на отмеченном месте.'
+    : 'Предмет #{id} оставался без человека поблизости.';
+  const timing = (timestamp, offset) => timestamp ? eventDate(timestamp)
+    : offset == null ? '' : t('Метка в видео: {seconds} с', {seconds: Math.round(offset)});
+  const appeared = timing(event.item_first_seen, event.item_first_seen_offset);
+  const disappeared = timing(event.item_changed_at, event.item_change_offset);
+  const contact = event.person_track_id == null ? 'Не удалось связать перемещение с человеком.'
+    : 'Рядом с предметом перед исчезновением: человек #{id}';
+  return `<p>${esc(t(description, {id: event.object_track_id}))}</p>
+${appeared ? `<p>${esc(t('Впервые замечен: {time}', {time: appeared}))}</p>` : ''}
+${disappeared ? `<p>${esc(t('Перестал быть виден: {time}', {time: disappeared}))}</p>` : ''}
+${moved ? `<p>${esc(t(contact, {id: event.person_track_id}))}</p>` : ''}`;
+}
+
+function eventCameraName(event) {
+  return t(eventCameraNames[event?.camera] ?? eventCameraNames.unknown);
+}
+
+function faceEventSummary(event) {
+  if (event.face_matches?.length) return `<p>${t('Возможное совпадение в кадре:')} <strong>${esc(event.face_matches.join(', '))}</strong></p>`;
+  if (event.faces_seen) return `<p>${t('Лицо без подтверждённого совпадения.')}</p>`;
+  return event.face ? `<p>${esc(t('Лицо: {name} (предположение)', {name: event.face}))}</p>` : '';
+}
+
+function clipControls(event) {
+  if (event.clip) {
+    const seconds = Number(event.clip_seconds);
+    const duration = seconds > 0 ? `<span class="clip-duration">${t('{seconds} с', {seconds: Math.round(seconds)})}</span>` : '';
+    return `<div class="event-media"><button class="control" type="button" data-clip="${esc(event.clip)}" data-event="${esc(event.id)}">${t('Смотреть видео')}</button>${duration}</div>`;
+  }
+  if (event.clip_state === 'recording') return `<div class="event-media clip-recording">${t('Идёт запись…')}</div>`;
+  if (event.clip_state === 'unavailable') return `<div class="event-media clip-recording">${t('Видео недоступно')}</div>`;
+  return '';
+}
+
+entries.addEventListener('click', event => {
+  const button = event.target.closest('button[data-clip]');
+  if (!button) return;
+  const filename = button.dataset.clip;
+  currentClip = (profileQuery ? profileEvents : latestEvents).find(item => item.id === button.dataset.event);
+  updateClipLanguage();
+  const url = `/clips/${encodeURIComponent(filename)}`;
+  clipDownload.href = url;
+  clipVideo.src = url;
+  clipDialog.showModal();
+  clipVideo.play().catch(() => {});
+});
+
+clipDialog.addEventListener('close', () => {
+  currentClip = null;
+  clipVideo.pause();
+  clipVideo.removeAttribute('src');
+  clipVideo.load();
+});
+
+function updateClipLanguage() {
+  clipTitle.textContent = currentClip ? `${t('Видео события')} · ${eventCameraName(currentClip)}` : t('Видео события');
+  const matches = currentClip?.clip_has_face_caption ? [] : currentClip?.face_matches ?? [];
+  clipMatch.textContent = matches.length ? t('Возможное совпадение за эпизод: {names}', {names: matches.join(', ')}) : '';
+  clipMatch.hidden = !matches.length;
+}
+
+function applyLanguage(next) {
+  language = next === 'ru' ? 'ru' : 'kk';
+  document.documentElement.lang = language;
+  languageCode.textContent = language === 'kk' ? 'ҚАЗ' : 'РУ';
+  for (const button of languageButtons) button.setAttribute('aria-pressed', String(button.dataset.language === language));
+  for (const update of translateStaticPanel) update();
+  for (const [select, options] of [[typeFilter, labels], [cameraFilter, eventCameraNames]]) {
+    for (const option of select.options) {
+      if (Object.hasOwn(options, option.value)) option.textContent = t(options[option.value]);
+    }
+  }
+  updateZoneEditor();
+  if (lastStatus) {
+    updateMonitorStatus(lastStatus);
+    updateFaceStatus(lastStatus);
+  } else if (pageStatus.dataset.state === 'error') {
+    showDisconnected();
+  }
+  selectSignal(activeSignal);
+  renderEvents();
+  updateClipLanguage();
+  for (const [element, {message, values}] of feedback) setFeedback(element, message, values);
+}
+
+languageMenu.addEventListener('click', async event => {
+  const option = event.target.closest('button[data-language]');
+  if (!option || savingLanguage) return;
+  const next = option.dataset.language;
+  languageMenu.open = false;
+  languageTrigger.focus();
+  if (next === language) return;
+  savingLanguage = true;
+  for (const button of languageButtons) button.disabled = true;
+  setFeedback(languageResult);
+  try {
+    const response = await fetch('/api/language', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({language: next}),
+    });
+    if (!response.ok) throw new Error('Не удалось сохранить язык интерфейса.');
+    languageLoaded = true;
+    applyLanguage(next);
+  } catch {
+    setFeedback(languageResult, 'Не удалось сохранить язык интерфейса.');
+  } finally {
+    savingLanguage = false;
+    for (const button of languageButtons) button.disabled = false;
+  }
+});
+
+document.addEventListener('pointerdown', event => {
+  if (languageMenu.open && !languageMenu.contains(event.target)) languageMenu.open = false;
+});
+
+languageMenu.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && languageMenu.open) {
+    languageMenu.open = false;
+    languageTrigger.focus();
+  }
+});
+
+reviewFilter.addEventListener('change', renderEvents);
+typeFilter.addEventListener('change', renderEvents);
+cameraFilter.addEventListener('change', renderEvents);
+
+function searchByProfile(query) {
+  profileQuery = query;
+  clearProfileSearch.hidden = !query;
+  renderEvents();
+  refresh();
+}
+
+profileSearch.addEventListener('submit', event => {
+  event.preventDefault();
+  searchByProfile(profileInput.value.trim());
+});
+profileSearch.addEventListener('reset', () => searchByProfile(''));
+
+pendingEvents.addEventListener('click', () => {
+  reviewFilter.value = reviewFilter.value === 'pending' ? '' : 'pending';
+  renderEvents();
+});
+
+async function refresh() {
+  const requestId = ++refreshId;
+  const query = profileQuery;
+  try {
+    const [status, events, matches] = await Promise.all([
+      fetch('/api/status').then(response => response.json()),
+      fetch('/api/events').then(response => response.json()),
+      query ? fetch(`/api/events?profile=${encodeURIComponent(query)}`).then(response => response.json()) : [],
+    ]);
+    if (requestId < appliedRefreshId || query !== profileQuery) return;
+    appliedRefreshId = requestId;
+    lastStatus = status;
+    if (!languageLoaded && !savingLanguage) {
+      languageLoaded = true;
+      applyLanguage(status.language);
+    }
+    updateMonitorStatus(status);
+    updateFaceStatus(status);
+    const switching = status.camera && status.requested_camera !== status.camera;
+    updateFeed(switching ? 'starting' : status.state, status.camera);
+    if (!savingZone && Array.isArray(status.restricted_zone)) savedZone = status.restricted_zone;
+    if (!savingZone) savedItems = status.item_regions ?? [];
+    if (editingZone === 'item' && editingScene !== status.scene_key && !savingZone) {
+      editingZone = false;
+      activePointer = null;
+    }
+    updateZoneEditor();
+    const eventsKey = JSON.stringify([query, events, matches]);
+    if (eventsKey === previousEvents) return;
+    previousEvents = eventsKey;
+    latestEvents = events;
+    profileEvents = matches;
+    appliedProfileQuery = query;
+    renderEvents();
+  } catch {
+    showDisconnected();
+  }
+}
+
+function showDisconnected() {
+  lastStatus = null;
+  cameraLive = false;
+  updateOrbMotion();
+  pageStatus.dataset.state = 'error';
+  pageStatus.textContent = t('Нет связи');
+  graphState.dataset.state = 'error';
+  graphState.textContent = t('Нет связи');
+  graphMode.textContent = t('Ожидание подключения');
+  systemMessage.textContent = t('Нет связи с локальным сервером. Проверь, запущена ли программа.');
+}
+
+entries.addEventListener('change', async event => {
+  const field = event.target;
+  if (!field.matches('select[data-id]')) return;
+  field.disabled = true;
+  setFeedback(reviewResult);
+  try {
+    const response = await fetch('/api/review', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({id: field.dataset.id, review: field.value}),
+    });
+    if (!response.ok || !(await response.json()).ok) throw new Error('Не удалось сохранить статус события.');
+    await refresh();
+  } catch (error) {
+    setFeedback(reviewResult, error.message);
+    renderEvents();
+  } finally {
+    field.disabled = false;
+  }
+});
+applyLanguage('kk');
+refresh();setInterval(refresh,1500);
+</script></body></html>

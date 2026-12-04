@@ -1,0 +1,22 @@
+{
+  "source": "0",
+  "detector": "yolo",
+  "object_model": "yolo11n.pt",
+  "detect_confidence": 0.4,
+  "analysis_size": 416,
+  "preview_fps": 40,
+  "clip_fps": 25,
+  "unattended_seconds": 20,
+  "stationary_item_seconds": 60,
+  "item_missing_seconds": 4,
+  "restricted_zone": [
+    0.00102,
+    0,
+    0.99766,
+    0.99511
+  ],
+  "face_match_threshold": 60,
+  "save_snapshots": true,
+  "language": "kk",
+  "item_regions": {}
+}
